@@ -88,6 +88,7 @@ export default function HasilRankingCard({
                 </span>
                 <span className="text-xs sm:text-sm font-semibold text-[#1e293b]">
                   {item.code}
+                  {item.name && <span className="ml-2 font-normal">{item.name}</span>}
                 </span>
               </div>
 
