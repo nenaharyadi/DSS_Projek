@@ -19,6 +19,8 @@ export default function DataPage() {
     setAlternatives,
     values,
     setValues,
+    loadDefaultDataset,
+    clearDataset,
   } = useDss();
 
   // Tambah kriteria baru (maksimal 15 sesuai batasan sistem)
@@ -162,6 +164,12 @@ export default function DataPage() {
           onRemoveAlternative={handleRemoveAlternative}
           onUpdateAlternativeName={handleUpdateAlternativeName}
           onUpdateCellValue={handleUpdateCellValue}
+          onLoadDefault={() => {
+            loadDefaultDataset().catch((err) =>
+              console.error("Gagal memuat dataset default:", err),
+            );
+          }}
+          onClearForm={clearDataset}
         />
 
         <DataImportCard onImportData={handlePasteData} />

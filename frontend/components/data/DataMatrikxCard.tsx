@@ -18,6 +18,8 @@ interface DataMatrixCardProps {
   onRemoveAlternative: (id: string) => void;
   onUpdateAlternativeName: (id: string, name: string) => void;
   onUpdateCellValue: (altId: string, critId: string, val: string) => void;
+  onLoadDefault?: () => void;
+  onClearForm?: () => void;
 }
 
 /**
@@ -36,6 +38,8 @@ export default function DataMatrixCard({
   onRemoveAlternative,
   onUpdateAlternativeName,
   onUpdateCellValue,
+  onLoadDefault,
+  onClearForm,
 }: DataMatrixCardProps) {
   // Hitung statistik kolom (Min, Max, Sum) untuk setiap kriteria
   const getColumnStats = (critId: string) => {
@@ -63,10 +67,35 @@ export default function DataMatrixCard({
 
   return (
     <section className="border border-gray-300 rounded-xl bg-white px-5 sm:px-7 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-      {/* Header Kartu */}
-      <h2 className="text-base sm:text-lg font-semibold text-[#1e293b]">
-        Data Alternatif dan Kriteria
-      </h2>
+      {/* Header Kartu & Tombol Aksi Cepat */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base sm:text-lg font-semibold text-[#1e293b]">
+          Data Alternatif dan Kriteria
+        </h2>
+
+        {(onLoadDefault || onClearForm) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {onClearForm && (
+              <button
+                type="button"
+                onClick={onClearForm}
+                className="h-8 px-3.5 rounded-md border border-[#e08b8b] text-[#b91c1c] hover:bg-red-50 hover:border-red-400 text-xs font-medium transition-colors cursor-pointer"
+              >
+                Input Baru (Kosongkan)
+              </button>
+            )}
+            {onLoadDefault && (
+              <button
+                type="button"
+                onClick={onLoadDefault}
+                className="h-8 px-4 rounded-md bg-[#e59849] hover:bg-[#d48738] text-[#1e293b] font-semibold text-xs transition-colors cursor-pointer"
+              >
+                Muat Dataset Jatinangor
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Subheader & Tombol Tambah Kriteria */}
       <div className="flex flex-wrap items-center justify-between gap-4 mt-1 mb-5">
