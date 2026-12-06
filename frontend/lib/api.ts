@@ -14,6 +14,9 @@ export interface RankingResult {
 }
 export interface AhpResult {
   weights_ahp: number[];
+  column_sums: number[];
+  normalized_matrix: number[][];
+  weighted_sum: number[];
   lambda_max: number;
   ci: number;
   ri: number;
@@ -22,6 +25,7 @@ export interface AhpResult {
   status_message: string;
 }
 export interface EntropyResult {
+  column_sums: number[];
   entropy_values: number[];
   divergence_values: number[];
   weights_entropy: number[];
@@ -47,26 +51,44 @@ export interface DefaultDataset {
   alternative_ids: string[];
   alternative_names: string[];
   decision_matrix: number[][];
+  pairwise_matrix: number[][];
 }
 
 /* ---------- Input pengguna (state bersama antar halaman) ---------- */
+
+/** Peta nilai perbandingan berpasangan skala Saaty: key `${rowCritId}__${colCritId}` -> angka (> 0). */
+export type PairwiseMap = Record<string, number>;
+
+export const pairKey = (rowId: string, colId: string) => `${rowId}__${colId}`;
 
 export interface DssInputs {
   criteria: Criterion[];
   alternatives: Alternative[];
   values: MatrixValues;
-  importance: Record<string, number>; // id kriteria -> skala 1-9 (default 1)
+  pairwise: PairwiseMap;
 }
 
 /* ---------- Konversi state frontend -> format backend ---------- */
 
-// Matriks perbandingan berpasangan dari tingkat kepentingan: a_ij = kepentingan_i / kepentingan_j
+// Matriks perbandingan berpasangan n x n (skala Saaty). Diagonal = 1, sel tanpa entri default = 1.
 export function buildPairwiseMatrix(
   criteria: Criterion[],
-  importance: Record<string, number>,
+  pairwise: PairwiseMap,
 ): number[][] {
-  const imp = criteria.map((c) => importance[c.id] ?? 1);
-  return imp.map((a) => imp.map((b) => a / b));
+  return criteria.map((row, i) =>
+    criteria.map((col, j) => {
+      if (i === j) return 1;
+      const direct = pairwise[pairKey(row.id, col.id)];
+      if (direct !== undefined && Number.isFinite(direct) && direct > 0) {
+        return direct;
+      }
+      const inverse = pairwise[pairKey(col.id, row.id)];
+      if (inverse !== undefined && Number.isFinite(inverse) && inverse > 0) {
+        return 1 / inverse;
+      }
+      return 1;
+    }),
+  );
 }
 
 // Matriks keputusan (alternatif x kriteria). Sel kosong / bukan angka -> error yang jelas.
@@ -125,18 +147,18 @@ export const fetchDefaultDataset = () => request<DefaultDataset>("/api/v1/datase
 
 export async function validateAhp(
   criteria: Criterion[],
-  importance: Record<string, number>,
+  pairwise: PairwiseMap,
 ): Promise<AhpResult> {
   return postJson<AhpResult>("/api/v1/ahp/validate", {
-    pairwise_matrix: buildPairwiseMatrix(criteria, importance),
+    pairwise_matrix: buildPairwiseMatrix(criteria, pairwise),
   });
 }
 
 export async function evaluateDss(inputs: DssInputs, alpha: number): Promise<DssResult> {
-  const { criteria, alternatives, values, importance } = inputs;
+  const { criteria, alternatives, values, pairwise } = inputs;
   return postJson<DssResult>("/api/v1/dss/evaluate", {
     decision_matrix: buildDecisionMatrix(criteria, alternatives, values),
-    pairwise_matrix: buildPairwiseMatrix(criteria, importance),
+    pairwise_matrix: buildPairwiseMatrix(criteria, pairwise),
     alpha,
     criteria_types: criteria.map((c) => c.type),
     alternative_ids: alternatives.map((a) => a.id),

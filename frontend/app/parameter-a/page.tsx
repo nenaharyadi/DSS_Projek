@@ -15,7 +15,7 @@ import { formatNumber } from "@/lib/format";
  * Menampilkan pengaturan slider Parameter a (alfa) serta tabel Bobot kriteria (Pakar, Data, Akhir).
  */
 export default function ParameterAPage() {
-  const { criteria, alternatives, values, importance, alpha, setAlpha } =
+  const { criteria, alternatives, values, pairwise, alpha, setAlpha } =
     useDss();
   const [result, setResult] = useState<DssResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export default function ParameterAPage() {
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
-      evaluateDss({ criteria, alternatives, values, importance }, alpha)
+      evaluateDss({ criteria, alternatives, values, pairwise }, alpha)
         .then((res) => {
           if (cancelled) return;
           setResult(res);
@@ -41,7 +41,7 @@ export default function ParameterAPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [criteria, alternatives, values, importance, alpha]);
+  }, [criteria, alternatives, values, pairwise, alpha]);
 
   const rows: CombinedWeightRow[] | undefined = result
     ? criteria.map((c, i) => ({

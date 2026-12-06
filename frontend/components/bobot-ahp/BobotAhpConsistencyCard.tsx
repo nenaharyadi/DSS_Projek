@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { AhpResult } from "@/lib/api";
+import { formatNumber } from "@/lib/format";
 import { AhpCriterionItem, ConsistencyMetricRow } from "./types";
 
 interface BobotAhpConsistencyCardProps {
@@ -8,11 +10,13 @@ interface BobotAhpConsistencyCardProps {
   crDisplay?: string;
   metrics?: ConsistencyMetricRow[];
   matrixCriteria?: Pick<AhpCriterionItem, "id" | "code">[];
+  pairwiseMatrix?: number[][];
+  ahpResult?: AhpResult | null;
 }
 
 const DEFAULT_METRICS: ConsistencyMetricRow[] = [
-  { label: "Lamda max (λmax)", value: "-", description: "-" },
-  { label: "Consistency Indec (CI)", value: "-", description: "-" },
+  { label: "Lambda max (λmax)", value: "-", description: "-" },
+  { label: "Consistency Index (CI)", value: "-", description: "-" },
   { label: "Random Index (RI)", value: "-", description: "-" },
   { label: "Consistency Ratio (CR)", value: "-", description: "-" },
   { label: "Status", value: "-", description: "-" },
@@ -27,16 +31,21 @@ const DEFAULT_MATRIX_CRITERIA: Pick<AhpCriterionItem, "id" | "code">[] = [
 
 /**
  * Kartu bagian kedua pada halaman Bobot AHP:
- * Menggabungkan bagian "Konsistensi" (banner CR & tabel Uji konsentrasi)
- * dan dropdown "Matriks perbandingan berpasangan (skala Saaty)" di dalam satu container kartu yang sama.
+ * Menggabungkan bagian "Konsistensi" (banner CR & tabel Uji konsistensi)
+ * dan dropdown rincian Matriks perbandingan berpasangan & Matriks ternormalisasi.
  */
 export default function BobotAhpConsistencyCard({
   isConsistent = true,
-  crDisplay = "0,010",
+  crDisplay = "-",
   metrics = DEFAULT_METRICS,
   matrixCriteria = DEFAULT_MATRIX_CRITERIA,
+  pairwiseMatrix,
+  ahpResult = null,
 }: BobotAhpConsistencyCardProps) {
   const [isMatrixOpen, setIsMatrixOpen] = useState(false);
+
+  const fmt = (val: number | undefined, digits = 4) =>
+    val === undefined ? "-" : formatNumber(val, digits);
 
   return (
     <section className="border border-gray-300 rounded-xl bg-white px-5 sm:px-7 py-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
@@ -55,12 +64,12 @@ export default function BobotAhpConsistencyCard({
       >
         {isConsistent
           ? `Konsisten. CR = ${crDisplay} (di bawah 0,1)`
-          : `Tidak Konsisten. CR = ${crDisplay} (di atas 0,1)`}
+          : `Tidak Konsisten. CR = ${crDisplay} (0,1 atau lebih — harap revisi perbandingan berpasangan di atas)`}
       </div>
 
-      {/* Sub-judul Tabel Uji Konsentrasi */}
+      {/* Sub-judul Tabel Uji Konsistensi */}
       <h3 className="text-xs sm:text-sm font-semibold text-[#1e293b] mb-4">
-        Uji konsentrasi
+        Uji konsistensi
       </h3>
 
       {/* Tabel Ukuran, Nilai, Keterangan */}
@@ -93,7 +102,7 @@ export default function BobotAhpConsistencyCard({
         </table>
       </div>
 
-      {/* Bagian 2: Dropdown Matriks Perbandingan Berpasangan (Skala Saaty) di dalam container yang sama */}
+      {/* Bagian 2: Dropdown Detail Matriks Perbandingan Berpasangan & Normalisasi */}
       <div className="pt-5">
         <button
           type="button"
@@ -109,17 +118,17 @@ export default function BobotAhpConsistencyCard({
             ▼
           </span>
           <h3 className="text-sm sm:text-base font-semibold text-[#1e293b] group-hover:text-black">
-            Matriks perbandingan berpasangan (skala Saaty)
+            Detail perhitungan matriks AHP (skala Saaty)
           </h3>
         </button>
 
         {isMatrixOpen && (
           <div className="mt-3">
-            {/* Keterangan Pengaturan */}
+            {/* Keterangan */}
             <p className="text-[11px] sm:text-xs text-gray-700 leading-relaxed mb-5">
-              Tiap sel menjawab: seberapa lebih penting kriteria di baris
-              dibanding kolom. Mengubah di sini menggantikan pengaturan di atas
-              sampai tingkat kepentingan diubah lagi.
+              Rincian nilai desimal matriks perbandingan berpasangan, jumlah
+              kolom (Column Sum), matriks ternormalisasi, bobot prioritas, dan
+              Weight Sum Value dari hasil perhitungan backend.
             </p>
 
             {/* Tabel 1: Matriks Perbandingan Berpasangan */}
@@ -132,58 +141,65 @@ export default function BobotAhpConsistencyCard({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-gray-300 text-xs sm:text-[13px] font-semibold text-[#1e293b]">
-                      <th className="py-2.5 pr-4 w-28 font-semibold">
+                      <th className="py-2.5 pr-4 w-24 font-semibold">
                         Kriteria
                       </th>
                       {matrixCriteria.map((col) => (
                         <th
                           key={col.id}
-                          className="py-2.5 px-3 w-16 text-center font-semibold"
+                          className="py-2.5 px-2.5 text-center font-semibold"
                         >
                           {col.code}
                         </th>
                       ))}
-                      <th className="py-2.5 px-2" />
-                      <th className="py-2.5 pl-4 w-36 text-right font-semibold">
+                      <th className="py-2.5 pl-4 text-right font-semibold whitespace-nowrap">
                         Bobot Prioritas
                       </th>
                     </tr>
                   </thead>
 
                   <tbody className="text-xs sm:text-[13px] text-[#1e293b]">
-                    {matrixCriteria.map((row, idx) => (
+                    {matrixCriteria.map((row, i) => (
                       <tr
                         key={row.id}
                         className={
-                          idx === matrixCriteria.length - 1
+                          i === matrixCriteria.length - 1
                             ? "border-b border-gray-300"
                             : ""
                         }
                       >
-                        <td className="py-3 pr-4 font-semibold">{row.code}</td>
-                        {matrixCriteria.map((col) => (
+                        <td className="py-2.5 pr-4 font-semibold">{row.code}</td>
+                        {matrixCriteria.map((col, j) => (
                           <td
                             key={`${row.id}_${col.id}`}
-                            className="py-3 px-3 text-center"
-                          />
+                            className="py-2.5 px-2.5 text-center"
+                          >
+                            {fmt(pairwiseMatrix?.[i]?.[j], 3)}
+                          </td>
                         ))}
-                        <td className="py-3 px-2" />
-                        <td className="py-3 pl-4 text-right font-medium" />
+                        <td className="py-2.5 pl-4 text-right font-medium">
+                          {fmt(ahpResult?.weights_ahp[i], 4)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
 
                   <tfoot>
                     <tr className="text-xs sm:text-[13px] font-semibold text-[#1e293b]">
-                      <td className="pt-3.5 pb-2 pr-4">Column Sum</td>
-                      {matrixCriteria.map((col) => (
+                      <td className="pt-3.5 pb-2 pr-4 whitespace-nowrap">
+                        Column Sum
+                      </td>
+                      {matrixCriteria.map((col, j) => (
                         <td
                           key={`sum_${col.id}`}
-                          className="pt-3.5 pb-2 px-3 text-center"
-                        />
+                          className="pt-3.5 pb-2 px-2.5 text-center"
+                        >
+                          {fmt(ahpResult?.column_sums[j], 3)}
+                        </td>
                       ))}
-                      <td className="pt-3.5 pb-2 px-2" />
-                      <td className="pt-3.5 pb-2 pl-4 text-right" />
+                      <td className="pt-3.5 pb-2 pl-4 text-right">
+                        {ahpResult ? formatNumber(1, 4) : "-"}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>
@@ -200,43 +216,45 @@ export default function BobotAhpConsistencyCard({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-gray-300 text-xs sm:text-[13px] font-semibold text-[#1e293b]">
-                      <th className="py-2.5 pr-4 w-28 font-semibold">
+                      <th className="py-2.5 pr-4 w-24 font-semibold">
                         Kriteria
                       </th>
                       {matrixCriteria.map((col) => (
                         <th
                           key={col.id}
-                          className="py-2.5 px-3 w-16 text-center font-semibold"
+                          className="py-2.5 px-2.5 text-center font-semibold"
                         >
                           {col.code}
                         </th>
                       ))}
-                      <th className="py-2.5 px-2" />
-                      <th className="py-2.5 pl-4 w-40 text-right font-semibold">
+                      <th className="py-2.5 pl-4 text-right font-semibold whitespace-nowrap">
                         Weight Sum Value
                       </th>
                     </tr>
                   </thead>
 
                   <tbody className="text-xs sm:text-[13px] text-[#1e293b]">
-                    {matrixCriteria.map((row, idx) => (
+                    {matrixCriteria.map((row, i) => (
                       <tr
                         key={row.id}
                         className={
-                          idx === matrixCriteria.length - 1
+                          i === matrixCriteria.length - 1
                             ? "border-b border-gray-300"
                             : ""
                         }
                       >
-                        <td className="py-3 pr-4 font-semibold">{row.code}</td>
-                        {matrixCriteria.map((col) => (
+                        <td className="py-2.5 pr-4 font-semibold">{row.code}</td>
+                        {matrixCriteria.map((col, j) => (
                           <td
                             key={`norm_${row.id}_${col.id}`}
-                            className="py-3 px-3 text-center"
-                          />
+                            className="py-2.5 px-2.5 text-center"
+                          >
+                            {fmt(ahpResult?.normalized_matrix?.[i]?.[j], 4)}
+                          </td>
                         ))}
-                        <td className="py-3 px-2" />
-                        <td className="py-3 pl-4 text-right font-medium" />
+                        <td className="py-2.5 pl-4 text-right font-medium">
+                          {fmt(ahpResult?.weighted_sum?.[i], 4)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

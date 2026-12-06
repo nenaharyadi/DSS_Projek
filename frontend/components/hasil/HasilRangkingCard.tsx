@@ -70,7 +70,7 @@ export default function HasilRankingCard({
           const { barColor, badgeColor } = getLevelStyle(item.level);
           const fillPercent = Math.min(
             100,
-            Math.max(0, Math.round(item.score * 82)),
+            Math.max(0, Math.round(item.score * 100)),
           );
           const formattedScore = item.score.toFixed(2).replace(".", ",");
 
@@ -82,11 +82,11 @@ export default function HasilRankingCard({
               }`}
             >
               {/* Kiri: Nomor Urut & Kode Alternatif */}
-              <div className="flex items-center gap-6 sm:gap-8 w-24 sm:w-28 shrink-0">
-                <span className="w-4 text-xs sm:text-sm font-semibold text-[#1e293b]">
+              <div className="flex items-center gap-4 sm:gap-5 w-36 sm:w-44 shrink-0">
+                <span className="w-5 text-xs sm:text-sm font-semibold text-[#1e293b] shrink-0">
                   {item.rank}
                 </span>
-                <span className="text-xs sm:text-sm font-semibold text-[#1e293b]">
+                <span className="text-xs sm:text-sm font-semibold text-[#1e293b] truncate">
                   {item.code}
                   {item.name && <span className="ml-2 font-normal">{item.name}</span>}
                 </span>

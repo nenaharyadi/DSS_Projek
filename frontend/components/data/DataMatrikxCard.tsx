@@ -70,9 +70,16 @@ export default function DataMatrixCard({
 
       {/* Subheader & Tombol Tambah Kriteria */}
       <div className="flex flex-wrap items-center justify-between gap-4 mt-1 mb-5">
-        <p className="text-xs text-[#475569]">
-          Inputkan data alternatif dan kriteria.
-        </p>
+        <div className="space-y-0.5">
+          <p className="text-xs text-[#475569]">
+            Inputkan data alternatif dan kriteria.
+          </p>
+          <p className="text-[11px] text-[#64748b]">
+            Arah prioritas TOPSIS: <strong>Benefit</strong> = nilai makin tinggi
+            makin diprioritaskan; <strong>Cost</strong> = nilai makin rendah
+            makin diprioritaskan.
+          </p>
+        </div>
 
         <div className="flex items-center gap-2 mx-auto sm:mx-0 sm:mr-auto sm:ml-64">
           <span className="text-xs sm:text-[13px] font-semibold text-[#1e293b]">

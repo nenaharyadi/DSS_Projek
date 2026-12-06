@@ -15,7 +15,7 @@ import { formatNumber } from "@/lib/format";
 import { getPriorityLevel } from "@/lib/priority";
 
 export default function HasilPage() {
-  const { criteria, alternatives, values, importance, alpha } = useDss();
+  const { criteria, alternatives, values, pairwise, alpha } = useDss();
 
   // 1. "Kotak penyimpanan" untuk hasil dari backend. Awalnya kosong.
   const [result, setResult] = useState<DssResult | null>(null);
@@ -27,7 +27,7 @@ export default function HasilPage() {
   //    - uji sensitivitas memakai alpha 0, 0,25, 0,5, 0,75, 1
   useEffect(() => {
     let cancelled = false;
-    const inputs = { criteria, alternatives, values, importance };
+    const inputs = { criteria, alternatives, values, pairwise };
     Promise.all([evaluateDss(inputs, alpha), fetchSensitivity(inputs)])
       .then(([main, sens]) => {
         if (cancelled) return;
@@ -44,7 +44,7 @@ export default function HasilPage() {
     return () => {
       cancelled = true;
     };
-  }, [criteria, alternatives, values, importance, alpha]);
+  }, [criteria, alternatives, values, pairwise, alpha]);
 
   // 3. Ubah bentuk data backend jadi bentuk yang dimengerti kartu-kartu.
   const ranking = result?.topsis.ranking ?? [];

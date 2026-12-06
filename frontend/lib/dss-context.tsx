@@ -15,7 +15,11 @@ import type {
   Criterion,
   MatrixValues,
 } from "@/components/data/types";
-import { fetchDefaultDataset } from "@/lib/api";
+import {
+  fetchDefaultDataset,
+  pairKey,
+  type PairwiseMap,
+} from "@/lib/api";
 
 // Nilai awal (dipindahkan dari app/data/page.tsx). Dipakai sampai dataset default dari backend tiba.
 const INITIAL_CRITERIA: Criterion[] = [
@@ -36,9 +40,12 @@ interface DssState {
   setAlternatives: Dispatch<SetStateAction<Alternative[]>>;
   values: MatrixValues;
   setValues: Dispatch<SetStateAction<MatrixValues>>;
-  /** Tingkat kepentingan AHP (1-9) per id kriteria. Kriteria tanpa entri dianggap 1. */
-  importance: Record<string, number>;
-  setImportance: Dispatch<SetStateAction<Record<string, number>>>;
+  /** Nilai perbandingan berpasangan skala Saaty antar kriteria (key: `${rowId}__${colId}`). */
+  pairwise: PairwiseMap;
+  /** Mengubah sel (rowId, colId) dan otomatis mengisi kebalikannya (1 / value) pada (colId, rowId). */
+  setPairwiseCell: (rowId: string, colId: string, value: number) => void;
+  /** Mengembalikan matriks perbandingan berpasangan ke dataset default (atau semua = 1). */
+  resetPairwiseToDefault: () => void;
   /** Parameter a (0-1), dipakai oleh halaman Parameter a dan Hasil. */
   alpha: number;
   setAlpha: Dispatch<SetStateAction<number>>;
@@ -55,9 +62,10 @@ export function DssProvider({ children }: { children: ReactNode }) {
   const [alternatives, setAlternatives] =
     useState<Alternative[]>(INITIAL_ALTERNATIVES);
   const [values, setValues] = useState<MatrixValues>({});
-  const [importance, setImportance] = useState<Record<string, number>>({});
+  const [pairwise, setPairwise] = useState<PairwiseMap>({});
   const [alpha, setAlpha] = useState<number>(0.5);
 
+  const defaultPairwiseRef = useRef<PairwiseMap>({});
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current) return;
@@ -83,12 +91,39 @@ export function DssProvider({ children }: { children: ReactNode }) {
             vals[`${alt.id}_${c.id}`] = String(ds.decision_matrix[i][j]);
           }),
         );
+        const pw: PairwiseMap = {};
+        if (Array.isArray(ds.pairwise_matrix)) {
+          crit.forEach((rowCrit, i) => {
+            const row = ds.pairwise_matrix[i];
+            if (!Array.isArray(row)) return;
+            crit.forEach((colCrit, j) => {
+              if (i !== j && typeof row[j] === "number" && row[j] > 0) {
+                pw[pairKey(rowCrit.id, colCrit.id)] = row[j];
+              }
+            });
+          });
+        }
+        defaultPairwiseRef.current = pw;
         setCriteria(crit);
         setAlternatives(alts);
         setValues(vals);
+        setPairwise(pw);
       })
       .catch((err) => console.error("Gagal ambil dataset default:", err));
   }, []);
+
+  const setPairwiseCell = (rowId: string, colId: string, value: number) => {
+    if (rowId === colId || !Number.isFinite(value) || value <= 0) return;
+    setPairwise((prev) => ({
+      ...prev,
+      [pairKey(rowId, colId)]: value,
+      [pairKey(colId, rowId)]: 1 / value,
+    }));
+  };
+
+  const resetPairwiseToDefault = () => {
+    setPairwise({ ...defaultPairwiseRef.current });
+  };
 
   return (
     <DssContext.Provider
@@ -99,8 +134,9 @@ export function DssProvider({ children }: { children: ReactNode }) {
         setAlternatives,
         values,
         setValues,
-        importance,
-        setImportance,
+        pairwise,
+        setPairwiseCell,
+        resetPairwiseToDefault,
         alpha,
         setAlpha,
       }}

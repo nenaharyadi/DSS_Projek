@@ -97,6 +97,9 @@ def calculate_ahp(pairwise_matrix: List[List[float]]) -> Dict[str, Any]:
 
     return {
         "weights_ahp": np.round(w_ahp, 6).tolist(),
+        "column_sums": np.round(col_sums, 6).tolist(),
+        "normalized_matrix": np.round(norm_matrix, 6).tolist(),
+        "weighted_sum": np.round(weighted_sum, 6).tolist(),
         "lambda_max": round(lambda_max, 6),
         "ci": round(ci, 6),
         "ri": ri,
@@ -142,6 +145,7 @@ def calculate_entropy(decision_matrix: List[List[float]]) -> Dict[str, Any]:
     w_entropy = (np.ones(n) / n) if total_d == 0 else (d_j / total_d)
 
     return {
+        "column_sums": np.round(col_sums, 6).tolist(),
         "entropy_values": np.round(e_j, 6).tolist(),
         "divergence_values": np.round(d_j, 6).tolist(),
         "weights_entropy": np.round(w_entropy, 6).tolist(),

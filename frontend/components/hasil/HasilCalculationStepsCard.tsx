@@ -54,10 +54,11 @@ export default function HasilCalculationStepsCard({
   // Isi sel tabel Langkah Entropy per baris langkah.
   const entropyCell = (step: string, j: number) => {
     if (!result) return "-";
+    if (step === "Jumlah nilai") return num(result.entropy.column_sums?.[j], 2);
     if (step === "Entropy Ej") return num(result.entropy.entropy_values[j]);
     if (step === "1 - Ej") return num(result.entropy.divergence_values[j]);
     if (step === "Bobot Entropy") return num(result.entropy.weights_entropy[j]);
-    return "-"; // "Jumlah nilai": belum disediakan backend
+    return "-";
   };
 
   // Isi sel tabel jarak & skor per kolom (D+, D-, Ci, Peringkat).
@@ -274,19 +275,6 @@ export default function HasilCalculationStepsCard({
                 </tr>
               </thead>
               <tbody className="text-xs sm:text-[13px] text-[#1e293b]">
-                {/* Baris Bobot Akhir */}
-                <tr>
-                  <td className="py-2.5 pr-4 font-semibold">Bobot Akhir</td>
-                  {TOPSIS_SCORE_COLS.map((col) => (
-                    <td
-                      key={`score_bobot_${col}`}
-                      className="py-2.5 px-3 text-center font-medium"
-                    >
-                      -
-                    </td>
-                  ))}
-                </tr>
-
                 {/* Baris Alternatif A1..A(n) */}
                 {ALTERNATIVE_ROWS.map((alt, idx) => (
                   <tr

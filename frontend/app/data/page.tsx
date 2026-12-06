@@ -35,10 +35,14 @@ export default function DataPage() {
     setCriteria((prev) => [...prev, newCrit]);
   };
 
-  // Hapus kriteria (minimal 2 sesuai batasan sistem)
+  // Hapus kriteria (minimal 2 sesuai batasan sistem) dan rapikan kode C1..Cn
   const handleRemoveCriterion = (id: string) => {
     if (criteria.length <= 2) return;
-    setCriteria((prev) => prev.filter((c) => c.id !== id));
+    setCriteria((prev) =>
+      prev
+        .filter((c) => c.id !== id)
+        .map((c, idx) => ({ ...c, code: `C${idx + 1}` })),
+    );
   };
 
   // Ubah nama, satuan, atau tipe kriteria
@@ -64,10 +68,14 @@ export default function DataPage() {
     setAlternatives((prev) => [...prev, newAlt]);
   };
 
-  // Hapus alternatif (minimal 2 sesuai batasan sistem)
+  // Hapus alternatif (minimal 2 sesuai batasan sistem) dan rapikan kode A1..Am
   const handleRemoveAlternative = (id: string) => {
     if (alternatives.length <= 2) return;
-    setAlternatives((prev) => prev.filter((a) => a.id !== id));
+    setAlternatives((prev) =>
+      prev
+        .filter((a) => a.id !== id)
+        .map((a, idx) => ({ ...a, code: `A${idx + 1}` })),
+    );
   };
 
   // Ubah nama alternatif
