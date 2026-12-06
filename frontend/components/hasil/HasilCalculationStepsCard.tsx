@@ -1,9 +1,11 @@
 "use client";
 
 import CollapsibleCard from "@/components/ui/CollapsibleCard";
+import type { DssResult } from "@/lib/api";
+import { formatNumber } from "@/lib/format";
 
-const CRITERIA_COLS = ["C1", "C2", "C3", "C(n)"];
-const ALTERNATIVE_ROWS = ["A1", "A2", "A3", "A(n)"];
+const DEFAULT_CRITERIA_COLS = ["C1", "C2", "C3", "C(n)"];
+const DEFAULT_ALTERNATIVE_ROWS = ["A1", "A2", "A3", "A(n)"];
 const ENTROPY_STEPS = ["Jumlah nilai", "Entropy Ej", "1 - Ej", "Bobot Entropy"];
 const TOPSIS_SCORE_COLS = ["D+", "D-", "Ci", "Peringkat"];
 
@@ -27,7 +29,47 @@ function StepSectionBanner({ title }: { title: string }) {
  * 3. TOPSIS: matriks terbobot V (beserta A+ dan A-)
  * 4. TOPSIS: jarak dan skor (D+, D-, Ci, Peringkat)
  */
-export default function HasilCalculationStepsCard() {
+interface HasilCalculationStepsCardProps {
+  /** Kode kriteria sesuai urutan kolom data (default: placeholder). */
+  criteriaCodes?: string[];
+  /** Kode alternatif sesuai urutan baris data (default: placeholder). */
+  alternativeCodes?: string[];
+  /** Hasil perhitungan dari backend. Jika kosong, semua sel menampilkan "-". */
+  result?: DssResult | null;
+}
+
+export default function HasilCalculationStepsCard({
+  criteriaCodes = DEFAULT_CRITERIA_COLS,
+  alternativeCodes = DEFAULT_ALTERNATIVE_ROWS,
+  result = null,
+}: HasilCalculationStepsCardProps) {
+  const CRITERIA_COLS = criteriaCodes;
+  const ALTERNATIVE_ROWS = alternativeCodes;
+
+  // Ambil angka dari array hasil backend; "-" jika belum ada hasil.
+  const num = (v: number | undefined, digits = 4) =>
+    v === undefined ? "-" : formatNumber(v, digits);
+  const topsis = result?.topsis;
+
+  // Isi sel tabel Langkah Entropy per baris langkah.
+  const entropyCell = (step: string, j: number) => {
+    if (!result) return "-";
+    if (step === "Entropy Ej") return num(result.entropy.entropy_values[j]);
+    if (step === "1 - Ej") return num(result.entropy.divergence_values[j]);
+    if (step === "Bobot Entropy") return num(result.entropy.weights_entropy[j]);
+    return "-"; // "Jumlah nilai": belum disediakan backend
+  };
+
+  // Isi sel tabel jarak & skor per kolom (D+, D-, Ci, Peringkat).
+  const scoreCell = (alt: number, col: string) => {
+    const r = topsis?.unsorted_results[alt];
+    if (!r) return "-";
+    if (col === "D+") return num(r.d_plus);
+    if (col === "D-") return num(r.d_minus);
+    if (col === "Ci") return num(r.score);
+    return String(r.rank);
+  };
+
   return (
     <CollapsibleCard title="Langkah Perhitungan" defaultOpen={false}>
       <div className="space-y-8 pt-1 pb-2">
@@ -61,12 +103,12 @@ export default function HasilCalculationStepsCard() {
                     }
                   >
                     <td className="py-2.5 pr-4 font-semibold">{step}</td>
-                    {CRITERIA_COLS.map((col) => (
+                    {CRITERIA_COLS.map((col, j) => (
                       <td
                         key={`ent_${step}_${col}`}
                         className="py-2.5 px-3 text-center font-medium"
                       >
-                        -
+                        {entropyCell(step, j)}
                       </td>
                     ))}
                   </tr>
@@ -108,12 +150,12 @@ export default function HasilCalculationStepsCard() {
                     }
                   >
                     <td className="py-2.5 pr-4 font-semibold">{alt}</td>
-                    {CRITERIA_COLS.map((col) => (
+                    {CRITERIA_COLS.map((col, j) => (
                       <td
                         key={`r_${alt}_${col}`}
                         className="py-2.5 px-3 text-center font-medium"
                       >
-                        -
+                        {num(topsis?.normalized_matrix[idx]?.[j])}
                       </td>
                     ))}
                   </tr>
@@ -148,12 +190,12 @@ export default function HasilCalculationStepsCard() {
                 {/* Baris Bobot Akhir */}
                 <tr>
                   <td className="py-2.5 pr-4 font-semibold">Bobot Akhir</td>
-                  {CRITERIA_COLS.map((col) => (
+                  {CRITERIA_COLS.map((col, j) => (
                     <td
                       key={`v_bobot_${col}`}
                       className="py-2.5 px-3 text-center font-medium"
                     >
-                      -
+                      {num(result?.hybrid_weights[j])}
                     </td>
                   ))}
                 </tr>
@@ -169,12 +211,12 @@ export default function HasilCalculationStepsCard() {
                     }
                   >
                     <td className="py-2.5 pr-4 font-semibold">{alt}</td>
-                    {CRITERIA_COLS.map((col) => (
+                    {CRITERIA_COLS.map((col, j) => (
                       <td
                         key={`v_${alt}_${col}`}
                         className="py-2.5 px-3 text-center font-medium"
                       >
-                        -
+                        {num(topsis?.weighted_matrix[idx]?.[j])}
                       </td>
                     ))}
                   </tr>
@@ -185,20 +227,24 @@ export default function HasilCalculationStepsCard() {
               <tfoot className="text-xs sm:text-[13px] font-semibold text-[#1e293b]">
                 <tr>
                   <td className="pt-3 pb-1.5 pr-4">A+ (Ideal positif)</td>
-                  {CRITERIA_COLS.map((col) => (
+                  {CRITERIA_COLS.map((col, j) => (
                     <td
                       key={`aplus_${col}`}
                       className="pt-3 pb-1.5 px-3 text-center font-medium"
-                    />
+                    >
+                      {topsis ? num(topsis.ideal_positive[j]) : ""}
+                    </td>
                   ))}
                 </tr>
                 <tr>
                   <td className="py-1.5 pr-4">A- (Ideal negatif)</td>
-                  {CRITERIA_COLS.map((col) => (
+                  {CRITERIA_COLS.map((col, j) => (
                     <td
                       key={`aminus_${col}`}
                       className="py-1.5 px-3 text-center font-medium"
-                    />
+                    >
+                      {topsis ? num(topsis.ideal_negative[j]) : ""}
+                    </td>
                   ))}
                 </tr>
               </tfoot>
@@ -257,7 +303,7 @@ export default function HasilCalculationStepsCard() {
                         key={`score_${alt}_${col}`}
                         className="py-2.5 px-3 text-center font-medium"
                       >
-                        -
+                        {scoreCell(idx, col)}
                       </td>
                     ))}
                   </tr>

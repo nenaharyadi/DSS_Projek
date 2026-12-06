@@ -6,13 +6,16 @@ import { scoreToColor, getPriorityLevel } from "@/lib/priority";
 import type { RankingResult } from "@/lib/api";
 
 export default function HasilMapInner({ ranking }: { ranking: RankingResult[] }) {
-  const byId = new Map(ranking.map((r) => [r.id, r]));
+  // Dicocokkan lewat nama desa: id alternatif yang dikirim ke backend adalah id state frontend, bukan kode A1-A10 di VILLAGES,
+  // dan nama tetap benar walau pengguna mengubah urutan/kode alternatif.
+  const normalize = (name: string) => name.trim().toLowerCase();
+  const byName = new Map(ranking.map((r) => [normalize(r.desa), r]));
   return (
     <MapContainer center={JATINANGOR_CENTER} zoom={13} scrollWheelZoom={false} className="h-full w-full">
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution="&copy; OpenStreetMap" />
       {VILLAGES.map((v) => {
-        const r = byId.get(v.id);
+        const r = byName.get(normalize(v.desa));
         if (!r) return null;
         const color = scoreToColor(r.score);
         return (

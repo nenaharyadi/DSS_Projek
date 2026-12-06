@@ -29,7 +29,7 @@ SAATY_RI_TABLE: Dict[int, float] = {
     15: 1.59,
 }
 
-DEFAULT_JSON_PATH = Path(__file__).parent / "AHP-decision-matrix-jatinangor.json"
+DEFAULT_JSON_PATH = Path(__file__).parent / "Data" / "AHP-decision-matrix-jatinangor.json"
 
 
 def load_jatinangor_dataset(json_path: str | Path = DEFAULT_JSON_PATH) -> Dict[str, Any]:

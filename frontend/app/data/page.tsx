@@ -1,21 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import DssLayout from "@/components/layout/DssLayout";
 import DataMatrixCard from "@/components/data/DataMatrikxCard";
 import DataImportCard from "@/components/data/DataImportCard";
 import { Alternative, Criterion, MatrixValues } from "@/components/data/types";
-
-const INITIAL_CRITERIA: Criterion[] = [
-  { id: "c1", code: "C1", name: "", unit: "", type: "benefit" },
-  { id: "c2", code: "C2", name: "", unit: "", type: "benefit" },
-  { id: "c3", code: "C3", name: "", unit: "", type: "benefit" },
-];
-
-const INITIAL_ALTERNATIVES: Alternative[] = [
-  { id: "a1", code: "A1", name: "" },
-  { id: "a2", code: "A2", name: "" },
-];
+import { useDss } from "@/lib/dss-context";
 
 /**
  * Halaman Menu Data (/data).
@@ -23,10 +12,14 @@ const INITIAL_ALTERNATIVES: Alternative[] = [
  * atau mengunggah/menempelkan data dari Excel/CSV.
  */
 export default function DataPage() {
-  const [criteria, setCriteria] = useState<Criterion[]>(INITIAL_CRITERIA);
-  const [alternatives, setAlternatives] =
-    useState<Alternative[]>(INITIAL_ALTERNATIVES);
-  const [values, setValues] = useState<MatrixValues>({});
+  const {
+    criteria,
+    setCriteria,
+    alternatives,
+    setAlternatives,
+    values,
+    setValues,
+  } = useDss();
 
   // Tambah kriteria baru (maksimal 15 sesuai batasan sistem)
   const handleAddCriterion = () => {
