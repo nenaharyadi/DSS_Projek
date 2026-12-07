@@ -98,7 +98,7 @@ export default function DataMatrixCard({
       </div>
 
       {/* Subheader & Tombol Tambah Kriteria */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mt-1 mb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 mt-1 mb-5">
         <div className="space-y-0.5">
           <p className="text-xs text-[#475569]">
             Inputkan data alternatif dan kriteria.
@@ -110,7 +110,7 @@ export default function DataMatrixCard({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 mx-auto sm:mx-0 sm:mr-auto sm:ml-64">
+        <div className="flex items-center gap-2 ml-auto shrink-0">
           <span className="text-xs sm:text-[13px] font-semibold text-[#1e293b]">
             Kriteria
           </span>
